@@ -2,3 +2,24 @@
 .my-page .feed { max-width: 720px; border-top: 1px solid var(--line); }
 .my-page .feed .card:first-child { padding-top: 32px; }
 .my-page .empty { margin: 0; }
+
+/* 과제 04: 이모티콘 버튼과 선택창 */
+.my-page .entry-title { display: flex; align-items: center; gap: 12px; }
+.entry-emoji-button { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text-2); font-size: 20px; line-height: 1; }
+.emoji-picker { display: grid; grid-template-columns: repeat(4, 44px); gap: 8px; width: max-content; margin: 16px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.card .emoji-picker { grid-column: 2; } /* 카드가 2열 grid 라서 오른쪽 열에 놓는다 */
+.emoji-option { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); background: var(--input-bg); color: var(--text); font-size: 20px; }
+
+/* 과제 05: 수정 버튼과 수정 폼 */
+.card .actions { grid-column: 2; display: flex; justify-content: flex-end; margin-top: 16px; }
+.edit-btn { background: transparent; color: var(--text); border: 1px solid var(--input-border); min-height: 40px; padding: 0 16px; }
+.edit-form { padding: 32px 0; border-bottom: 1px solid var(--line); }
+.edit-form label { margin: 0; }
+.edit-form input[type=text], .edit-form textarea { width: 100%; }
+.edit-form .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.edit-form .actions button[type=button] { background: transparent; color: var(--text); border: 1px solid var(--input-border); }
+
+@media (max-width: 480px) {
+  .my-page .entry-title { gap: 8px; font-size: 20px; }
+  .emoji-picker { grid-template-columns: repeat(4, 44px); gap: 6px; padding: 8px; }
+}

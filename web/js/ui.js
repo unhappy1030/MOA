@@ -33,9 +33,34 @@ export function showError(container, err) {
 
 // 글 한 개를 카드로 만든다. entry = { title, body, created_at, author: { display_name } }
 export function entryCard(entry) {
-  const author = entry.author?.display_name || '알 수 없음';
+  const title = entry.emoji ? `${entry.emoji} ${entry.title}` : entry.title;
   return el('article', { class: 'card' },
-    el('div', { class: 'meta' }, `${author} · ${formatDate(entry.created_at)}`),
-    el('h3', {}, entry.title),
+    buildMeta(entry),
+    el('h3', {}, title),
     el('p', { class: 'body' }, entry.body));
 }
+
+// ── 과제 03: 작성자·시각 줄바꿈 (작성: 강주아) ──
+function splitDateTime(iso) {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString('ko-KR');
+  const time = d.toLocaleTimeString('ko-KR', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return { date, time };
+}
+
+function buildMeta(entry) {
+  const authorName = entry.author?.display_name || '알 수 없음';
+  const { date, time } = splitDateTime(entry.created_at);
+
+  return el(
+    'div',
+    { class: 'meta' },
+    el('span', { class: 'meta-author' }, authorName),
+    el('span', { class: 'meta-date' }, date),
+    el('span', { class: 'meta-time' }, time)
+  )
+}
+// ── 과제 03 끝 ──

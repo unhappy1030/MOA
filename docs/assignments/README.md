@@ -4,15 +4,15 @@
 
 | # | 과제 | 실제 앱에 반영될 파일 | 담당 | 상태 |
 |---|---|---|---|---|
-| 01 | [글쓰기 + 버튼](01-write-button/명세서.md) | `web/index.html`, `web/js/main.js` | A | 준비 완료 |
-| 02 | [초대 코드 작게 + 복사](02-invite-code/명세서.md) | `web/js/pages/group.js` | A | 준비 완료 |
-| 03 | [작성자·시각 줄바꿈](03-meta-lines/명세서.md) | `web/js/ui.js` | A | 준비 완료 |
-| 04 | [일기 이모티콘 (옵션)](04-emoji/명세서.md) | `web/js/pages/my.js`, `web/js/api/entries.js` + DB | A | 준비 완료 |
-| 05 | [내 일기 수정하기](05-edit-entry/명세서.md) | `web/js/pages/my.js`, `web/js/api/entries.js` + DB | B | 준비 완료 |
-| 06 | [색감 테마 바꾸기](06-theme/명세서.md) | `web/js/main.js`, `web/css/base.css` | B | 준비 완료 |
-| 07 | [일기 미리보기](07-preview/명세서.md) | `web/js/pages/group.js` | B | 준비 완료 |
+| 01 | [글쓰기 + 버튼](01-write-button/명세서.md) | `web/index.html`, `web/js/main.js` | 강주아 | 반영 중 |
+| 02 | [초대 코드 작게 + 복사](02-invite-code/명세서.md) | `web/js/pages/group.js` | 강주아 | 반영 중 |
+| 03 | [작성자·시각 줄바꿈](03-meta-lines/명세서.md) | `web/js/ui.js` | 강주아 | 반영 중 |
+| 04 | [일기 이모티콘 (옵션)](04-emoji/명세서.md) | `web/js/pages/my.js`, `web/js/api/entries.js` + DB | 강주아 | 반영 중 |
+| 05 | [내 일기 수정하기](05-edit-entry/명세서.md) | `web/js/pages/my.js`, `web/js/api/entries.js` + DB | 김예은 | 반영 중 |
+| 06 | [색감 테마 바꾸기](06-theme/명세서.md) | `web/js/main.js`, `web/css/base.css` | 김예은 | 반영 중 |
+| 07 | [일기 미리보기](07-preview/명세서.md) | `web/js/pages/group.js` | 김예은 | 반영 중 |
 
-담당 A·B는 Notion 'MOA 기능 관리'의 서로 다른 담당자입니다 (이름 확인 전 임시 표기).
+담당 A = 강주아, B = 김예은. 과제별 수행 기록은 [docs/reports](../reports/)에 있습니다.
 
 상태: 준비 중 → 준비 완료 → 진행 중 → 검토 중 → 반영 완료
 
