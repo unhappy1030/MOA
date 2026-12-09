@@ -145,10 +145,12 @@ export function galleryWall(entries, { title, groupId } = {}) {
     ariaLabel: `${title || '그룹'} 전시실 벽. 좌우 화살표 키로 한 액자씩 이동할 수 있어요.`,
     onMove: (x) => {
       currentX = x;
-      const current = nearestItemIndex(x) + 1;
+      // 지금까지 화면에 들어온 비율. 끝에 닿으면 막대가 꽉 차고 숫자도 마지막 액자가 된다.
+      const seen = track.scrollWidth ? Math.min(1, (viewport.clientWidth - x) / track.scrollWidth) : 1;
+      const current = Math.max(1, Math.round(seen * entries.length));
       counter.textContent = `${String(current).padStart(2, '0')} / ${String(entries.length).padStart(2, '0')}`;
       progress.setAttribute('aria-valuenow', String(current));
-      progress.firstElementChild.style.transform = `scaleX(${current / entries.length})`;
+      progress.firstElementChild.style.transform = `scaleX(${seen})`;
       previous.disabled = maxScroll === 0 || x >= -1;
       next.disabled = maxScroll === 0 || x <= -maxScroll + 1;
     },

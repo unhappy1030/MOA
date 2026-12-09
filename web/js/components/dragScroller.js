@@ -5,7 +5,7 @@
  * itemOffsets로 첫 항목 기준 각 항목의 시작 위치(px)를 주면 된다.
  * onMove(x, velocity)는 트랙의 x 위치(px, 0 또는 음수)와 이동 속도(px/ms)를 받는다.
  * ariaLabel은 키보드로 초점을 받는 viewport의 접근 가능한 이름이다.
- * Pointer Events는 6px부터 드래그하며, 휠은 끝에서 페이지로 넘기고 Arrow/Home/End와
+ * Pointer Events는 6px부터 드래그하며, 가로 휠·Shift+휠만 트랙을 움직이고 Arrow/Home/End와
  * 숨겨진 항목의 포커스도 처리한다. reduced-motion에서는 관성·탄성·부드러운 이동을 끈다.
  * 반환된 scrollTo(x)는 목표 translateX, scrollByItem(-1 | 1)은 이전·다음 항목,
  * destroy()는 이벤트·관찰자를 해제한다.
@@ -252,7 +252,9 @@ export function dragScroller(viewport, track, { onMove, itemWidth, itemOffsets, 
   }
 
   function onWheel(event) {
+    // 세로 휠은 항상 페이지 스크롤로 둔다. 가로 휠(트랙패드 좌우, Shift+휠)만 트랙을 움직인다.
     const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    if (!horizontal && !event.shiftKey) return;
     let delta = horizontal ? event.deltaX : event.deltaY;
     if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
     if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= viewport.clientWidth;
