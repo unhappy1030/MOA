@@ -31,7 +31,7 @@
 /* 제목 앞 이모티콘(과제 04): 내 글이면 눌러서 고르는 원, 없으면 옅은 '＋' */
 .entry-emoji-holder { position: relative; display: inline-flex; flex: 0 0 auto; }
 .entry-emoji { display: inline-grid; width: var(--s-12); height: var(--s-12); place-items: center; font-size: var(--t-h2); line-height: 1; }
-button.entry-emoji--button { border: var(--rule-width) solid var(--line); border-radius: 50%; background: var(--bg); color: var(--ink); }
+button.entry-emoji--button { min-height: 0; padding: 0; border: var(--rule-width) solid var(--line); border-radius: 50%; background: var(--bg); color: var(--ink); }
 button.entry-emoji--button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel); color: var(--ink); }
 button.entry-emoji--button.is-empty { border-style: dashed; color: var(--dim); opacity: .6; font-family: var(--font-ui); }
 button.entry-emoji--button.is-empty:hover:not(:disabled) { opacity: 1; }
