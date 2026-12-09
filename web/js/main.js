@@ -1,148 +1,220 @@
-// 이 파일이 하는 일: 주소(#/...)에 맞는 화면을 그리는 라우터. 로그인 확인과 상단바(로그아웃)도 여기서 처리한다.
+// 이 파일이 하는 일: 해시 경로, 로그인 상태, 공통 내비게이션과 화면 전환을 관리한다.
 import { getSession, signOut } from './api/auth.js';
+import { emptyState } from './components/emptyState.js';
 import { el, showError } from './ui.js';
+import { buildWriteButton, shouldShowWriteButton } from './tasks/juah.js';
+import { applyTheme, loadTheme, saveTheme } from './tasks/yeeun.js';
 
 const app = document.getElementById('app');
 const topbar = document.getElementById('topbar');
+const progress = document.getElementById('route-progress');
+const menuToggle = document.getElementById('menu-toggle');
+const menuSheet = document.getElementById('menu-sheet');
+const menuClose = document.getElementById('menu-close');
+const menuLogout = document.getElementById('menu-logout');
 
-// 경로 → 화면 파일. :id 같은 부분은 params 로 넘어간다.
-const routes = {
-  '/login': 'login',
-  '/signup': 'signup',
-  '/groups': 'groups',
-  '/group/:id': 'group',
-  '/write': 'write',
-  '/my': 'my',
-};
-const publicPaths = ['/login', '/signup'];
+const routes = [
+  { path: '/', page: 'feed', title: '오늘의 기록', requiresSession: true, nav: 'feed' },
+  { path: '/groups', page: 'groups', title: '그룹', requiresSession: true, nav: 'groups' },
+  { path: '/group/:id', page: 'group', title: '그룹', requiresSession: true, nav: 'groups' },
+  { path: '/entry/:id', page: 'entry', title: '글 상세', requiresSession: true, nav: 'feed' },
+  { path: '/write', page: 'write', title: '글쓰기', requiresSession: true, nav: 'write' },
+  { path: '/my', page: 'my', title: '내 일기', requiresSession: true, nav: 'my' },
+  { path: '/archive', page: 'archive', title: '기록 달력', requiresSession: true, nav: 'archive' },
+  { path: '/about', page: 'about', title: '소개', requiresSession: false, nav: 'about' },
+  { path: '/login', page: 'login', title: '로그인', requiresSession: false, authScreen: true },
+  { path: '/signup', page: 'signup', title: '회원가입', requiresSession: false, authScreen: true },
+];
 
-// ── 과제 01: 글쓰기 + 버튼 (작성: 강주아) ──
-function shouldShowWriteButton(path) {
-  const hiddenPaths = ['/write', '/login', '/signup'];
-  return !hiddenPaths.includes(path);
-}
+let renderVersion = 0;
 
-function buildWriteButton(onClick) {
-  return el(
-    'button',
-    {
-      type: 'button',
-      class: 'write-fab',
-      'aria-label': '글쓰기',
-      onclick: onClick,
-    },
-    // [반영 수정] 명세서 표기에 맞춤
-    '+ 글쓰기'
-  );
-}
-// ── 과제 01 끝 ──
-
-// ── 과제 06: 색감 테마 (작성: 김예은) ──
-// 함수 1. 테마 이름('basic' 또는 'pastel')에 맞게 <html> 요소의 data-theme 속성을 바꿈.
-function applyTheme(name) {
-  if (name === 'pastel') {
-    // 'pastel'이면 <html data-theme="pastel"> 속성을 붙여서 파스텔 색상을 적용.
-    document.documentElement.dataset.theme = 'pastel';
-  } else {
-    // 'basic' 등 그 밖의 값이면 data-theme 속성을 지워서 기본(흑백) 색상으로 되돌림.
-    document.documentElement.removeAttribute('data-theme');
-  }
-}
-
-// 함수 2. 선택한 테마 이름을 브라우저의 localStorage에 저장.
-function saveTheme(name) {
-  // 명세서에 정해진 키 이름('moa-theme')으로 테마 이름을 저장.
-  localStorage.setItem('moa-theme', name);
-}
-
-// 함수 3. localStorage에 저장된 테마 이름을 꺼내어 반환.
-function loadTheme() {
-  // 'moa-theme' 키로 저장된 값을 가져옴. (저장된 게 없으면 null이 나옴.)
-  const saved = localStorage.getItem('moa-theme');
-
-  // 꺼낸 값이 유효한 테마 이름('basic' 또는 'pastel')이면 그대로 반환.
-  if (['basic', 'pastel'].includes(saved)) {
-    return saved;
-  }
-
-  // 저장된 값이 없거나(null) 이상한 값('blue' 등)이면 기본값 'basic'을 반환.
-  return 'basic';
-}
-// ── 과제 06 끝 ──
-
-const writeButton = buildWriteButton(() => {
-  location.hash = '#/write';
-});
+// ── 과제 01 연결: 오른쪽 아래 '+ 글쓰기' 버튼 (함수: 강주아, js/tasks/juah.js) ──
+const writeButton = buildWriteButton(() => { location.hash = '#/write'; });
 writeButton.hidden = true;
 document.body.append(writeButton);
 
-const themeButtons = document.querySelectorAll('#topbar .theme-btn');
-function markThemePressed(name) {
-  for (const button of themeButtons) {
-    button.setAttribute('aria-pressed', String(button.dataset.name === name));
-  }
+// ── 과제 06 연결: 상단 바 색 점 두 개로 기본/파스텔 테마 (함수: 김예은, js/tasks/yeeun.js) ──
+const themeButtons = document.querySelectorAll('.theme-btn');
+function markTheme(name) {
+  for (const button of themeButtons) button.setAttribute('aria-pressed', String(button.dataset.name === name));
 }
 for (const button of themeButtons) {
   button.addEventListener('click', () => {
-    const name = button.dataset.name;
-    applyTheme(name);
-    try { saveTheme(name); } catch (e) { /* 저장소를 못 쓰는 브라우저(사생활 보호 모드 등)는 이번 방문에만 적용 */ }
-    markThemePressed(name);
+    applyTheme(button.dataset.name);
+    try { saveTheme(button.dataset.name); } catch { /* 저장소를 못 쓰면 이번 방문에만 적용 */ }
+    markTheme(button.dataset.name);
   });
 }
-let savedTheme = 'basic';
-try { savedTheme = loadTheme(); } catch (e) { /* 저장소를 못 쓰면 기본 테마 */ }
-applyTheme(savedTheme);
-markThemePressed(savedTheme);
+let startTheme = 'basic';
+try { startTheme = loadTheme(); } catch { /* 저장소를 못 쓰면 기본 */ }
+applyTheme(startTheme);
+markTheme(startTheme);
+
+function normalizePath(path) {
+  if (!path) return '/';
+  const withoutTrailingSlash = path.replace(/\/+$/, '');
+  return withoutTrailingSlash || '/';
+}
 
 function matchRoute(path) {
-  for (const pattern of Object.keys(routes)) {
+  for (const route of routes) {
     const names = [];
-    const regex = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, n) => (names.push(n), '([^/]+)')) + '$');
-    const m = path.match(regex);
-    if (m) return { pattern, params: Object.fromEntries(names.map((n, i) => [n, decodeURIComponent(m[i + 1])])) };
+    const pattern = route.path.replace(/:([\w]+)/g, (_, name) => {
+      names.push(name);
+      return '([^/]+)';
+    });
+    const match = path.match(new RegExp(`^${pattern}$`));
+    if (!match) continue;
+
+    let params;
+    try {
+      params = Object.fromEntries(names.map((name, index) => [name, decodeURIComponent(match[index + 1])]));
+    } catch {
+      return { path, page: 'notfound', title: '페이지를 찾을 수 없어요', requiresSession: false, params: {} };
+    }
+
+    return { ...route, params };
   }
-  return null;
+
+  return { path, page: 'notfound', title: '페이지를 찾을 수 없어요', requiresSession: false, params: {} };
 }
 
-let seq = 0; // 화면 이동이 빠르게 겹칠 때 늦게 끝난 이전 화면이 덮어쓰지 않게 한다
+function setCurrentNavigation(activeRoute) {
+  const active = activeRoute.nav;
+  for (const link of document.querySelectorAll('[data-route]')) {
+    if (link.dataset.route === active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function showLoading() {
+  progress.hidden = false;
+  document.body.classList.add('is-loading');
+  app.replaceChildren(
+    el('div', { class: 'route-loading', role: 'status', 'aria-live': 'polite' },
+      el('p', { class: 'route-loading__label' }, '불러오는 중…'),
+      el('div', { class: 'route-loading__line', 'aria-hidden': 'true' }))
+  );
+}
+
+function hideLoading() {
+  progress.hidden = true;
+  document.body.classList.remove('is-loading');
+}
+
+function disposePage(root) {
+  for (const component of root.querySelectorAll('.clothesline, .gallery-wall')) component.destroy?.();
+}
+
+function closeMenu(restoreFocus = false) {
+  if (menuSheet.open) menuSheet.close();
+  document.body.classList.remove('menu-open');
+  menuToggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) menuToggle.focus({ preventScroll: true });
+}
+
+function openMenu() {
+  if (!menuSheet.open) menuSheet.showModal();
+  document.body.classList.add('menu-open');
+  menuToggle.setAttribute('aria-expanded', 'true');
+  menuSheet.querySelector('.menu-sheet__links a')?.focus({ preventScroll: true });
+}
+
+function updateScrollState() {
+  document.body.classList.toggle('is-scrolled', window.scrollY > 24);
+}
 
 async function route() {
-  const mine = ++seq;
-  const path = location.hash.slice(1) || '/groups';
-  let session = null;
-  try { session = await getSession(); } catch (e) { /* 세션을 못 읽으면 비로그인으로 본다 */ }
-  if (mine !== seq) return;
-
-  topbar.hidden = !session;
-  writeButton.hidden = !session || !shouldShowWriteButton(path);
-  const isPublic = publicPaths.includes(path);
-  if (!session && !isPublic) { location.hash = '#/login'; return; }
-  if (session && isPublic) { location.hash = '#/groups'; return; }
-
+  const mine = ++renderVersion;
+  // '#/write?q=3' 처럼 ? 뒤 값은 params.query(URLSearchParams)로 넘긴다.
+  const [rawPath, rawQuery = ''] = location.hash.slice(1).split('?');
+  const path = normalizePath(rawPath);
   const found = matchRoute(path);
-  if (!found) { location.hash = session ? '#/groups' : '#/login'; return; }
+  found.params = { ...found.params, query: new URLSearchParams(rawQuery) };
+  document.title = `${found.title} — MOA`;
+  document.body.classList.toggle('is-auth', Boolean(found.authScreen));
+  disposePage(app);
+  showLoading();
 
-  const container = el('div', {});
+  let session = null;
   try {
-    const page = await import(`./pages/${routes[found.pattern]}.js`);
-    await page.render(container, found.params);
-  } catch (e) {
-    showError(container, e);
+    session = await getSession();
+  } catch {
+    session = null;
   }
-  if (mine !== seq) return;
+  if (mine !== renderVersion) return;
+
+  if (found.requiresSession && !session) {
+    location.hash = '#/login';
+    hideLoading();
+    return;
+  }
+  if (found.authScreen && session) {
+    location.hash = '#/';
+    hideLoading();
+    return;
+  }
+
+  topbar.hidden = !session || found.authScreen;
+  writeButton.hidden = !session || !shouldShowWriteButton(path);
+  document.body.classList.toggle('nav-hidden', topbar.hidden);
+  setCurrentNavigation(found);
+  closeMenu();
+
+  const container = el('div', { class: 'page-view' });
+  try {
+    const page = await import(`./pages/${found.page}.js`);
+    await page.render(container, found.params);
+  } catch (error) {
+    container.replaceChildren(emptyState({
+      title: '화면을 불러오지 못했어요.',
+      body: error?.message || '잠시 후 다시 시도해 주세요.',
+      action: [
+        el('button', { class: 'button-link button-link--ghost', type: 'button', onclick: route }, '다시 시도'),
+        el('a', { class: 'button-link', href: '#/' }, '피드로'),
+      ],
+    }));
+  }
+  if (mine !== renderVersion) {
+    disposePage(container);
+    return;
+  }
+
+  window.scrollTo(0, 0);
   app.replaceChildren(container);
+  app.classList.remove('page-enter');
+  void app.offsetWidth;
+  app.classList.add('page-enter');
+  app.focus({ preventScroll: true });
+  hideLoading();
 }
 
-document.getElementById('logout-btn').addEventListener('click', async () => {
+document.body.classList.add('js-ready');
+window.addEventListener('scroll', updateScrollState, { passive: true });
+updateScrollState();
+
+menuToggle.addEventListener('click', openMenu);
+menuClose.addEventListener('click', () => closeMenu(true));
+menuSheet.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeMenu(true);
+});
+menuSheet.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('click', () => closeMenu());
+});
+
+async function logout() {
+  closeMenu();
   try {
     await signOut();
     location.hash = '#/login';
-    route();
-  } catch (e) {
-    showError(app, e);
+  } catch (error) {
+    showError(app, error);
   }
-});
+}
+
+document.getElementById('logout-btn').addEventListener('click', logout);
+menuLogout.addEventListener('click', logout);
 
 window.addEventListener('hashchange', route);
 route();

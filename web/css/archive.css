@@ -1,0 +1,54 @@
+/* 이 파일이 하는 일: 기록 달력 화면 — 벽에 걸린 종이 달력(위에 핀 하나), 그날의 글 목록 패널, '이 날의 기억' 액자. 색·간격은 base.css 토큰만 쓴다. */
+.archive-page { padding-bottom: var(--s-16); }
+
+/* 이 날의 기억: 얇은 나무 틀 + 넓은 매트 */
+.archive-memory { display: block; margin: 0 0 var(--s-8); border: var(--s-2) solid var(--wood); border-radius: var(--r-sm); background: var(--paper); box-shadow: var(--shadow-paper); color: var(--ink); text-decoration: none; transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
+.archive-memory:hover, .archive-memory:focus-visible { box-shadow: var(--shadow-lift); transform: translateY(calc(var(--s-1) * -1)); }
+.archive-memory__mat { display: grid; gap: var(--s-2); margin: var(--s-3); padding: var(--s-6) var(--s-8); outline: var(--rule-width) solid var(--wood); outline-offset: calc(var(--s-1) * -1); }
+.archive-memory__label { color: var(--accent); font: 600 var(--t-ui)/var(--lh-ui) var(--font-ui); }
+.archive-memory__title { font: var(--t-h2)/var(--lh-h2) var(--font-body); font-weight: 400; }
+.archive-memory__body { display: -webkit-box; max-width: var(--lead-measure); overflow: hidden; color: var(--dim); font: var(--t-ui)/var(--lh-ui-loose) var(--font-body); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.archive-memory__meta { color: var(--dim); font: var(--t-meta)/var(--lh-meta) var(--font-mono); letter-spacing: var(--track-copy); }
+
+.archive-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-8); align-items: start; }
+
+/* 종이 달력 */
+.cal-paper { position: relative; padding: var(--s-12) var(--s-8) var(--s-8); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-paper); transform: rotate(-.3deg); transform-origin: 50% 0; }
+.cal-pin { position: absolute; top: calc(var(--s-3) * -1); left: 50%; width: var(--s-6); height: var(--s-6); border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--wood) 60%, var(--paper)), var(--wood)); box-shadow: 0 var(--s-1) var(--s-2) color-mix(in srgb, var(--ink) 30%, transparent); transform: translateX(-50%); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-6); }
+.cal-title { margin: 0; font: var(--t-h1)/var(--lh-h1) var(--font-display); letter-spacing: var(--track-h1); }
+.cal-head__nav { display: flex; align-items: center; gap: var(--s-2); }
+.cal-nav { width: var(--touch-min); padding: 0; font-size: var(--t-h2); line-height: 1; }
+.cal-today { padding-inline: var(--s-4); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
+.cal-week { padding-bottom: var(--s-2); color: var(--dim); font: 500 var(--t-meta)/var(--lh-meta) var(--font-ui); text-align: center; }
+.cal-day { position: relative; display: grid; align-content: center; justify-items: center; gap: var(--s-1); min-height: var(--s-16); padding: var(--s-2) var(--s-1); border: var(--rule-width) solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--ink); transition: background var(--dur-1) var(--ease-soft), border-color var(--dur-1) var(--ease-soft); }
+.cal-day:hover:not(:disabled) { background: var(--panel); color: var(--ink); }
+.cal-day__num { font: 400 var(--t-ui)/var(--lh-ui) var(--font-mono); }
+.cal-day.is-today { border-color: var(--line-strong); }
+.cal-day.is-today .cal-day__num { color: var(--accent); font-weight: 500; }
+.cal-day.is-selected, .cal-day.is-selected:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.cal-day.is-selected .cal-day__num { color: var(--accent-ink); }
+/* 글 쓴 날의 점: 편수가 많을수록 크고 진하다 */
+.cal-day__dot { width: var(--s-2); height: var(--s-2); border-radius: 50%; background: var(--dot, var(--dim)); }
+.cal-day__dot[data-n="1"] { opacity: .45; }
+.cal-day__dot[data-n="2"] { width: var(--s-3); height: var(--s-3); opacity: .75; }
+.cal-day__dot[data-n="3"] { width: var(--s-4); height: var(--s-4); opacity: 1; }
+.cal-day.is-selected .cal-day__dot { box-shadow: 0 0 0 var(--rule-strong-width) var(--accent-ink); }
+
+/* 그날의 글 패널 */
+.cal-panel { position: sticky; top: calc(var(--nav-height-compact) + var(--s-4)); min-width: 0; padding: var(--s-6); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-paper); }
+.cal-panel__title { margin: 0 0 var(--s-1); font: var(--t-h2)/var(--lh-h2) var(--font-body); }
+.cal-panel__count { margin: 0 0 var(--s-4); color: var(--dim); font: var(--t-ui)/var(--lh-ui) var(--font-ui); }
+.cal-panel__count b { color: var(--ink); font: 500 var(--t-ui)/var(--lh-ui) var(--font-mono); }
+.cal-panel__list { display: grid; }
+
+@media (max-width: 1024px) {
+  .archive-layout { grid-template-columns: minmax(0, 1fr); }
+  .cal-panel { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-paper { transform: none; }
+  .archive-memory:hover, .archive-memory:focus-visible { transform: none; }
+}

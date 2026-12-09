@@ -1,23 +1,73 @@
-/* 이 파일이 하는 일: 내 그룹 화면 전용 스타일 — 왼쪽 목록 | 오른쪽 360px (만들기/참여) 2열 */
-.groups-page { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 80px; align-items: start; }
-/* 1행은 오류 문구용(비면 높이 0). 나머지는 2행부터 */
-.groups-page > .error { grid-column: 1 / -1; grid-row: 1; }
-.groups-page > h1 { grid-column: 1; grid-row: 2; }
-.groups-page > .group-list, .groups-page > .empty { grid-column: 1; grid-row: 3 / span 4; }
-.groups-page > h2:nth-of-type(1) { grid-column: 2; grid-row: 2; margin: 12px 0 16px; }
-.groups-page > form:nth-of-type(1) { grid-column: 2; grid-row: 3; }
-.groups-page > h2:nth-of-type(2) { grid-column: 2; grid-row: 4; margin: 40px 0 16px; }
-.groups-page > form:nth-of-type(2) { grid-column: 2; grid-row: 5; }
+/* 이 파일이 하는 일: 그룹 목록 화면 — 그룹색 표지의 일기장 한 권씩 선반에 진열하고, 마지막 점선 '새 일기장' 카드로 만들기·참여 폼을 연다. 색·간격은 base.css 토큰만 쓴다. */
+.groups-page { padding-bottom: var(--s-16); }
+.groups-page > .empty-state { margin-bottom: var(--s-8); }
 
-.group-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
-.group-list li { border-bottom: 1px solid var(--line); }
-.group-list a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 12px 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; overflow-wrap: anywhere; }
-.group-list a::after { content: "\203A"; color: var(--text-2); font-size: 28px; font-weight: 400; line-height: 1; }
-.groups-page form { display: flex; gap: 8px; }
-.groups-page form input { margin: 0; flex: 1; min-width: 0; }
-.groups-page .empty { margin: 0; }
+/* 선반: 3열(태블릿 2열). 줄마다 나무 선반 선이 책 아래를 지난다 */
+.shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-12) 0; margin: 0; padding: 0; list-style: none; }
+.shelf-item { position: relative; padding: 0 var(--s-6) var(--s-6); }
+.shelf-item::after { position: absolute; right: 0; bottom: 0; left: 0; height: var(--s-2); border-radius: var(--r-sm); background: linear-gradient(var(--wood), color-mix(in srgb, var(--wood) 70%, var(--ink))); opacity: .55; content: ""; }
 
-@media (max-width: 768px) {
-  .groups-page { display: block; }
-  .groups-page > h2:nth-of-type(1), .groups-page > h2:nth-of-type(2) { margin: 40px 0 16px; }
+/* 일기장: 표지(그룹색 + 천 질감) · 책등 · 종이 이름표 */
+.notebook { position: relative; display: block; aspect-ratio: 4 / 5; max-width: 300px; margin-inline: auto; perspective: 900px; color: var(--ink); text-decoration: none; transform-origin: 50% 100%; transition: transform var(--dur-2) var(--ease-out); }
+.notebook:hover, .notebook:focus-visible { transform: translateY(calc(var(--s-2) * -1)) rotate(-1.2deg); }
+.notebook:focus-visible { outline: var(--rule-strong-width) solid var(--ink); outline-offset: var(--s-2); }
+/* 책장 단면: 표지가 열릴 때 보이는 속지 */
+.notebook__pages { position: absolute; inset: var(--s-1) calc(var(--s-1) * -1) var(--s-1) var(--s-2); border-radius: 0 var(--r-md) var(--r-md) 0; background: var(--paper); background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--s-3) - var(--rule-width)), var(--line) var(--s-3)); box-shadow: var(--shadow-paper); }
+.notebook__cover { position: absolute; inset: 0; display: grid; align-content: end; padding: var(--s-6) var(--s-4) var(--s-6) var(--s-8); overflow: hidden; border-radius: var(--r-sm) var(--r-md) var(--r-md) var(--r-sm); background: color-mix(in srgb, var(--cover) 82%, var(--ink)); box-shadow: var(--shadow-paper); transform-origin: 0 50%; backface-visibility: hidden; transition: transform var(--dur-2) var(--ease-out); }
+.notebook:hover .notebook__cover, .notebook:focus-visible .notebook__cover { transform: rotateY(-15deg); }
+/* 천 질감 */
+.notebook__cover::before { position: absolute; inset: 0; background-image: var(--paper-noise); mix-blend-mode: multiply; opacity: .35; pointer-events: none; content: ""; }
+/* 책등: 왼쪽 띠와 홈 */
+.notebook__cover::after { position: absolute; top: 0; bottom: 0; left: 0; width: var(--s-6); background: linear-gradient(to right, color-mix(in srgb, var(--ink) 28%, transparent), transparent); border-right: var(--rule-width) solid color-mix(in srgb, var(--ink) 30%, transparent); pointer-events: none; content: ""; }
+.notebook__label { position: relative; z-index: 1; display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: var(--paper); box-shadow: var(--shadow-paper); }
+.notebook__title { display: -webkit-box; overflow: hidden; font: var(--t-h2)/var(--lh-h2) var(--font-body); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.notebook__meta { color: var(--dim); font: var(--t-ui)/var(--lh-ui) var(--font-ui); }
+.notebook__meta b { font: 500 var(--t-ui)/var(--lh-ui) var(--font-mono); color: var(--ink); }
+
+/* 눌렀을 때: 표지가 활짝 열린다 (JS 가 460ms 뒤 이동) */
+.notebook.is-opening .notebook__cover { transform: rotateY(-160deg); transition-duration: 440ms; transition-timing-function: var(--lift); }
+.notebook.is-opening { transform: translateY(calc(var(--s-2) * -1)); pointer-events: none; }
+
+/* 마지막 빈 일기장 */
+.notebook-new { display: grid; align-content: center; justify-items: center; gap: var(--s-2); width: 100%; max-width: 300px; aspect-ratio: 4 / 5; margin-inline: auto; padding: var(--s-6); border: var(--rule-strong-width) dashed var(--line-strong); border-radius: var(--r-md); background: transparent; color: var(--dim); font: var(--t-ui)/var(--lh-ui) var(--font-ui); text-align: center; }
+.notebook-new:hover:not(:disabled), .notebook-new[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.notebook-new__plus { font: 300 var(--t-hero)/1 var(--font-display); }
+.notebook-new__title { color: var(--ink); font: 600 var(--t-ui)/var(--lh-ui) var(--font-ui); }
+.notebook-new__hint { font: var(--t-meta)/var(--lh-meta) var(--font-ui); }
+
+/* 만들기·참여 폼 */
+.group-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8) var(--s-12); margin-top: var(--s-12); padding: var(--s-8); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-paper); }
+.group-actions[hidden] { display: none; }
+.group-form { min-width: 0; }
+.group-form-title { margin: 0 0 var(--s-6); font: var(--t-h2)/var(--lh-h2) var(--font-body); }
+.group-form .error { margin: 0 0 var(--s-4); }
+.group-form button { margin-top: var(--s-6); }
+.group-form[aria-busy="true"] button { cursor: progress; }
+
+@media (max-width: 1024px) {
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 768px) {
+  .shelf-item { padding-inline: var(--s-3); }
+  .group-actions { grid-template-columns: 1fr; padding: var(--s-6); }
+  .notebook__cover { padding-left: var(--s-6); }
+  .notebook__title { font-size: var(--t-ui); font-weight: 600; }
+  .notebook__label { padding: var(--s-2) var(--s-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notebook:hover, .notebook:focus-visible { transform: none; }
+  .notebook:hover .notebook__cover, .notebook:focus-visible .notebook__cover { transform: none; }
+}
+
+/* 일기장 표지 윗부분: 그룹 첫 글자 모노그램 (엠보싱) */
+.notebook__mark { position: absolute; z-index: 1; top: var(--s-8); left: calc(var(--s-6) + (100% - var(--s-6)) / 2); display: grid; width: var(--s-16); height: var(--s-16); place-items: center; border: var(--rule-width) solid color-mix(in srgb, var(--paper) 38%, transparent); border-radius: 50%; color: color-mix(in srgb, var(--paper) 55%, transparent); font: var(--t-h1)/1 var(--font-display); text-shadow: 0 1px 0 color-mix(in srgb, var(--paper) 30%, transparent), 0 -1px 0 color-mix(in srgb, var(--ink) 35%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paper) 25%, transparent), 0 1px 0 color-mix(in srgb, var(--ink) 25%, transparent); transform: translateX(-50%); pointer-events: none; }
+.notebook__mark::before, .notebook__mark::after { position: absolute; top: 50%; width: var(--s-8); height: var(--rule-width); background: color-mix(in srgb, var(--paper) 35%, transparent); content: ""; }
+.notebook__mark::before { right: calc(100% + var(--s-3)); }
+.notebook__mark::after { left: calc(100% + var(--s-3)); }
+
+/* 공통 빈 상태(emptyState 컴포넌트): 들꽃 사진 + 글 */
+.empty-state--photo { grid-template-columns: var(--s-32) minmax(0, 1fr); align-items: center; column-gap: var(--s-8); }
+.empty-state__photo { display: block; width: var(--s-32); height: var(--s-32); border-radius: var(--r-md); object-fit: cover; }
+.empty-state__copy { display: grid; justify-items: start; gap: var(--s-3); min-width: 0; }
+.empty-state--photo:not(:has(.empty-state__photo)) { grid-template-columns: minmax(0, 1fr); }
+@media (prefers-color-scheme: dark) { .empty-state__photo { filter: brightness(.82); } }

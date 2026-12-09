@@ -1,6 +1,137 @@
-/* 이 파일이 하는 일: 로그인 화면 전용 스타일 — 가운데 400px 폼 */
-.login-page { max-width: 400px; margin: 0 auto; padding-top: 6vh; }
-.login-page h1 { font-size: 44px; }
-.login-page form button { width: 100%; margin-top: 8px; }
-.login-page p { margin-top: 32px; color: var(--text-2); }
-.login-page p.error { margin-top: 0; color: var(--danger-text); }
+/* 이 파일이 하는 일: 로그인·가입 화면에 사진 포스터와 종이 폼을 배치한다. */
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  min-height: 70vh;
+}
+.auth-poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 560px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: #263d2c;
+  color: #f7f4eb;
+}
+.auth-poster__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 58%; }
+.signup-page .auth-poster__image { object-position: 44% center; }
+.auth-poster-top { position: relative; z-index: 1; padding: clamp(28px, 4vw, 52px); }
+.auth-wordmark {
+  display: inline-block;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: rgb(250 248 241 / .88);
+  color: #263d2c;
+  font: var(--t-hero)/.92 var(--font-display);
+  letter-spacing: -.03em;
+  text-decoration: none;
+}
+.auth-wordmark span { opacity: .65; }
+.auth-wordmark:focus-visible { outline-color: #263d2c; }
+.auth-tagline {
+  margin: 0;
+  color: #fff;
+  font: var(--t-h2)/1.35 var(--font-body);
+}
+.auth-poster-bottom {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--s-4);
+  width: 100%;
+  padding: var(--s-16) clamp(28px, 4vw, 52px) clamp(28px, 4vw, 52px);
+  background: linear-gradient(to bottom, transparent, rgb(38 61 44 / .76) 42%, rgb(38 61 44 / .94));
+}
+.auth-poster-meta {
+  margin: 0;
+  color: #fff;
+  font: var(--t-ui)/var(--lh-ui) var(--font-ui);
+  opacity: .9;
+}
+.auth-panel {
+  width: 100%;
+  max-width: 480px;
+  padding: clamp(28px, 4vw, 52px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+}
+.auth-eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font: 600 13px/1.5 var(--font-ui);
+}
+.auth-panel h1 {
+  margin: var(--s-3) 0 var(--s-3);
+  color: var(--ink);
+  font: 400 var(--t-h1)/1.1 var(--font-body);
+}
+.auth-lead {
+  margin: 0 0 var(--s-8);
+  color: var(--dim);
+  font: var(--t-ui)/var(--lh-ui) var(--font-ui);
+}
+.auth-field { margin-bottom: var(--s-4); }
+.auth-field label {
+  display: block;
+  color: var(--ink);
+  font: 500 var(--t-ui)/var(--lh-ui) var(--font-ui);
+}
+.auth-field input {
+  display: block;
+  width: 100%;
+  min-height: var(--input-min-height);
+  margin: var(--s-2) 0 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--t-ui)/var(--lh-ui) var(--font-ui);
+}
+.auth-field input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.auth-panel form > button {
+  width: 100%;
+  min-height: var(--input-min-height);
+  margin-top: var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 var(--t-ui)/var(--lh-ui) var(--font-ui);
+}
+.auth-switch {
+  margin: var(--s-5, 20px) 0 0;
+  color: var(--dim);
+  font: var(--t-ui)/var(--lh-ui) var(--font-ui);
+}
+.auth-switch a { color: var(--accent); text-underline-offset: var(--s-1); }
+.auth-panel > .error { margin: 0 0 var(--s-6); }
+
+@media (max-width: 768px) {
+  .auth-page { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); min-height: 0; }
+  .auth-poster { min-height: 260px; }
+  .auth-poster-top { padding: var(--s-6); }
+  .auth-wordmark { font-size: 56px; }
+  .auth-tagline { font-size: 19px; }
+  .auth-poster-bottom { padding: var(--s-8) var(--s-6) var(--s-6); }
+  .auth-poster-meta { display: none; }
+  .auth-panel { max-width: none; padding: var(--s-8); }
+}
+@media (max-width: 480px) {
+  .auth-poster { min-height: 210px; }
+  .auth-poster-top { padding: var(--s-4); }
+  .auth-wordmark { font-size: 46px; }
+  .auth-tagline { font-size: 16px; }
+  .auth-poster-bottom { padding: var(--s-8) var(--s-4) var(--s-4); }
+  .auth-panel { padding: var(--s-6); }
+}

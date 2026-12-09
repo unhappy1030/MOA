@@ -1,161 +1,240 @@
-// 이 파일이 하는 일: 그룹 피드 화면 (그룹 이름, 초대 코드, 멤버, 공유된 글 목록). 글은 제목 줄만 보이고, 올려 두거나 길게 누르면 미리보기, 누르면 전체 글이 펼쳐진다.
+// 이 파일이 하는 일: 그룹 상세 화면 (그룹 이름, 초대 코드, 멤버, 공유된 글 목록). 없는 그룹·멤버가 아닌 그룹은 안내 화면을 보여 준다.
 import { getGroup } from '../api/groups.js';
 import { listGroupEntries } from '../api/entries.js';
-import { el, entryCard, formatDate } from '../ui.js';
+import { photoUrl } from '../api/photos.js';
+import { el, groupColor, loadView, showError } from '../ui.js';
+import { viewToggle } from '../components/viewToggle.js';
+import { entryList } from '../components/entryList.js';
+import { emptyState } from '../components/emptyState.js';
+import { galleryWall } from '../components/galleryWall.js';
+import { exhibition } from '../components/exhibition.js';
+import { searchBox } from '../components/searchBox.js';
+import { matchesEntryQuery, normalizeSearchText } from '../components/highlightText.js';
+import { buildInviteBadge, copyInviteCode } from '../tasks/juah.js';
+import { attachPreview, buildPreview } from '../tasks/yeeun.js';
 
-// ── 과제 02: 초대 코드 (작성: 강주아) ──
-async function copyInviteCode(code) {
-  try {
-    await navigator.clipboard.writeText(code);
-    return true;
-  } catch (error) {
-    return false;
-  }
+// 버튼처럼 보이는 링크
+const actionLink = (text, href) => el('a', { class: 'button-link', href }, text);
+
+function printDate(value) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(value)).replaceAll('-', '.');
 }
 
-function buildInviteBadge(code, onCopy) {
-  const copyBtn = el(
-    'button',
-    {
-      type: 'button',
-      class: 'copy-btn',
-      onclick: async () => {
-        const ok = await onCopy(code);
-        copyBtn.textContent = ok ? '복사됨' : '복사 실패';
-
-        setTimeout(() => {
-          copyBtn.textContent = '복사'; 
-        }, 2000);
-      },
-    },
-    '복사'
-  );
-
-  return el(
-    'div',
-    { class: 'invite-badge' },
-    // [반영 수정] 라벨 '초대 코드:' → '초대 코드' (명세서 표기, 박스형이라 콜론 불필요)
-    el('span', { class: 'invite-label' }, '초대 코드'),
-    el('span', { class: 'invite-code' }, code),
-    copyBtn
-  );
-}
-// ── 과제 02 끝 ──
-
-// ── 과제 07: 일기 미리보기 (작성: 김예은) ──
-
-// 함수 1. 본문(body)을 미리보기에 넣기 좋게 한 줄로 정리하고 max 글자 수로 줄이는 함수
-function makePreviewText(body, max) {
-  // 1. 줄바꿈과 연속된 공백(\s+)을 공백 하나로 바꾸고, 앞뒤 공백(.trim())을 지움.
-  const cleanText = body.replace(/\s+/g, ' ').trim();
-
-  // 2. 정리된 글자 수가 max 이하면 그대로 반환.
-  if (cleanText.length <= max) {
-    return cleanText;
-  }
-
-  // 3. max보다 길면 앞에서부터 max 글자만 자르고 끝에 '…'을 붙여 반환.
-  // [반영 수정] '...' → '…' (명세서 표기)
-  return cleanText.slice(0, max) + '…';
-}
-
-// 함수 2. 글 객체(entry) 하나를 받아 미리보기 카드(<div class="preview">)를 만드는 함수
-function buildPreview(entry) {
-  // 1. 글 제목 요소: <h4>제목</h4>
-  const titleEl = el('h4', {}, entry.title);
-
-  // 2. 작성자 · 시각 요소: <p class="preview-meta">작성자 · 포맷된 시각</p>
-  // [반영 수정] 작성자가 없는 글(탈퇴 등)에서 오류가 나지 않게 한다
-  const metaText = `${entry.author?.display_name || '알 수 없음'} · ${formatDate(entry.created_at)}`;
-  const metaEl = el('p', { class: 'preview-meta' }, metaText);
-
-  // 3. 줄여진 본문 요소: <p class="preview-body">100자로 줄인 본문</p>
-  const bodyEl = el('p', { class: 'preview-body' }, makePreviewText(entry.body, 100));
-
-  // 바깥쪽 <div class="preview"> 안에 위 세 요소를 순서대로 담아 반환.
-  return el('div', { class: 'preview' }, titleEl, metaEl, bodyEl);
-}
-
-// 함수 3. 글 목록 한 줄(row)에 마우스 및 터치(길게 누르기) 미리보기 동작을 연결하는 함수
-function attachPreview(row, onShow, onHide) {
-  // 터치 후 0.5초(500ms) 예약을 기억해 두기 위한 타이머 변수
-  let timer;
-
-  // 1. 마우스를 올리면 미리보기를 바로 띄움.
-  row.addEventListener('mouseenter', () => onShow());
-
-  // 2. 마우스가 나가면 미리보기를 닫음.
-  row.addEventListener('mouseleave', () => onHide());
-
-  // 3. 손가락을 대면 0.5초(500ms) 뒤에 미리보기를 띄우도록 예약함
-  row.addEventListener('touchstart', () => {
-    timer = setTimeout(() => onShow(), 500);
+function waitForPrintImage(image) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve();
+    };
+    const decode = async () => {
+      if (settled || !image.complete) return;
+      if (image.naturalWidth === 0) {
+        image.remove();
+        finish();
+        return;
+      }
+      try {
+        if (typeof image.decode === 'function') await image.decode();
+      } catch {
+        image.remove();
+      }
+      finish();
+    };
+    const timeout = setTimeout(() => {
+      image.remove();
+      finish();
+    }, 5000);
+    image.addEventListener('load', decode, { once: true });
+    image.addEventListener('error', () => {
+      image.remove();
+      finish();
+    }, { once: true });
+    if (image.complete) void decode();
   });
-
-  // 손가락을 떼거나, 움직이거나, 취소될 때 실행할 공통 함수
-  function handleTouchEnd() {
-    clearTimeout(timer); // 0.5초가 되기 전에 손을 떼면 예약을 취소해 미리보기가 뜨지 않게 함.
-    onHide(); // 이미 미리보기가 떠 있었다면 닫아 줌.
-  }
-
-  // 4. 터치가 끝나거나(touchend), 움직이거나(touchmove), 취소되면(touchcancel) 위 함수를 실행함.
-  row.addEventListener('touchend', handleTouchEnd);
-  row.addEventListener('touchmove', handleTouchEnd);
-  row.addEventListener('touchcancel', handleTouchEnd);
 }
-// ── 과제 07 끝 ──
 
-// 글 목록의 한 항목: 제목 + 작성자·시각 줄. 누르면(Enter/Space 도) 전체 글로 펼치고 다시 누르면 접는다.
-function entryItem(entry) {
-  let preview = null; // 지금 떠 있는 미리보기
-  let longPressed = false; // 길게 누른 손을 뗄 때 따라오는 click 은 무시한다
-  let touchAt = 0;
-
-  const row = el('div', { class: 'entry-row', tabindex: '0', role: 'button', 'aria-expanded': 'false' },
-    el('span', { class: 'entry-title' }, entry.emoji ? `${entry.emoji} ${entry.title}` : entry.title),
-    el('span', { class: 'entry-meta' }, `${entry.author?.display_name || '알 수 없음'} · ${formatDate(entry.created_at)}`));
-  const item = el('li', { class: 'entry-item' }, row);
-
-  const hidePreview = () => { preview?.remove(); preview = null; };
-  const showPreview = () => {
-    if (row.getAttribute('aria-expanded') === 'true') return; // 펼쳐져 있으면 미리보기는 필요 없다
-    hidePreview();
-    preview = buildPreview(entry);
-    row.append(preview);
+async function printGroupBook(group, entries) {
+  const ordered = [...entries].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const firstDate = ordered[0]?.created_at;
+  const lastDate = ordered.at(-1)?.created_at;
+  const pages = await Promise.all(ordered.map(async (entry) => {
+    const imageUrl = entry.photo_path ? await photoUrl(entry.photo_path).catch(() => null) : null;
+    return el('article', { class: 'print-entry print-page' },
+      el('time', { class: 'print-entry__date', datetime: entry.created_at }, printDate(entry.created_at)),
+      el('h2', { class: 'print-entry__title' }, entry.title || '제목 없는 일기'),
+      el('p', { class: 'print-entry__author' }, entry.author?.display_name || '알 수 없음'),
+      imageUrl ? el('img', { class: 'print-entry__photo', src: imageUrl, alt: `${entry.title || '일기'} 사진` }) : null,
+      el('p', { class: 'print-entry__body' }, entry.body || ''));
+  }));
+  const book = el('main', { class: 'print-book' },
+    el('section', { class: 'print-cover print-page' },
+      el('p', { class: 'print-cover__logo' }, 'MOA.'),
+      el('p', { class: 'print-cover__eyebrow' }, '함께 모은 일기'),
+      el('h1', { class: 'print-cover__title' }, group.name),
+      el('p', { class: 'print-cover__members' }, group.members.map((member) => member.display_name).filter(Boolean).join(' · ')),
+      el('p', { class: 'print-cover__period' }, firstDate ? `${printDate(firstDate)} — ${printDate(lastDate)}` : '아직 기록이 없어요')),
+    pages);
+  const removeBook = () => {
+    window.removeEventListener('afterprint', removeBook);
+    book.remove();
   };
-  attachPreview(row, showPreview, hidePreview);
+  document.body.append(book);
+  window.addEventListener('afterprint', removeBook, { once: true });
+  await Promise.all([...book.querySelectorAll('.print-entry__photo')].map(waitForPrintImage));
+  window.print();
+}
 
-  const toggle = () => {
-    hidePreview();
-    const open = row.getAttribute('aria-expanded') !== 'true';
-    row.setAttribute('aria-expanded', String(open));
-    if (open) item.append(entryCard(entry));
-    else item.querySelector(':scope > .card')?.remove();
-  };
-  row.addEventListener('touchstart', () => { touchAt = Date.now(); });
-  row.addEventListener('touchend', () => {
-    longPressed = Date.now() - touchAt >= 500;
-    setTimeout(() => { longPressed = false; }, 400);
-  });
-  row.addEventListener('click', () => { if (!longPressed) toggle(); });
-  row.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-  });
-  return item;
+// 없는 그룹(PGRST116)·올바르지 않은 id(22P02)는 영어 오류 대신 친절한 안내로
+function isNotFound(err) {
+  return err && (err.code === 'PGRST116' || err.code === '22P02');
 }
 
 export async function render(container, params) {
   container.className = 'group-page';
-  const [group, entries] = await Promise.all([getGroup(params.id), listGroupEntries(params.id)]);
+  let group, entries;
+  try {
+    [group, entries] = await Promise.all([getGroup(params.id), listGroupEntries(params.id)]);
+  } catch (err) {
+    if (!isNotFound(err)) throw err;
+    container.append(emptyState({
+      title: '그룹을 찾을 수 없어요.',
+      body: '초대 코드로 참여했는지 확인해 주세요.',
+      action: actionLink('그룹 목록으로', '#/groups'),
+    }));
+    return;
+  }
 
-  const feed = entries.length
-    ? el('ul', { class: 'entry-list' }, entries.map(entryItem))
-    : el('p', { class: 'empty' }, '아직 공유된 글이 없어요.');
+  let view = loadView();
+  let searchQuery = '';
+  const listWrap = el('div', { class: 'group-entries' });
+  let activePreview = null;
+  let activePreviewRow = null;
+  let previewRouteDismiss = null;
+  let previewScrollPosition = null;
+  let previewResizeDismiss = null;
+  const hidePreview = () => {
+    if (previewRouteDismiss) window.removeEventListener('hashchange', previewRouteDismiss);
+    if (previewScrollPosition) window.removeEventListener('scroll', previewScrollPosition);
+    if (previewResizeDismiss) window.removeEventListener('resize', previewResizeDismiss);
+    previewRouteDismiss = null;
+    previewScrollPosition = null;
+    previewResizeDismiss = null;
+    activePreview?.remove();
+    activePreview = null;
+    activePreviewRow?.style.removeProperty('width');
+    activePreviewRow = null;
+  };
+  const positionPreview = () => {
+    if (!activePreview || !activePreviewRow) return;
+    const rect = activePreviewRow.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) {
+      hidePreview();
+      return;
+    }
+    const width = activePreview.offsetWidth;
+    const gap = 16;
+    const canPlaceRight = window.innerWidth - rect.right >= width + gap;
+    const canPlaceLeft = rect.left >= width + gap;
+    const left = canPlaceRight
+      ? rect.right + gap
+      : canPlaceLeft
+        ? rect.left - width - gap
+        : Math.max(16, Math.min(window.innerWidth - width - 16, rect.right - width));
+    let top = Math.max(16, Math.min(rect.top, window.innerHeight - activePreview.offsetHeight - 16));
+    if (!canPlaceRight && !canPlaceLeft) {
+      const below = rect.bottom + gap;
+      const above = rect.top - activePreview.offsetHeight - gap;
+      if (below + activePreview.offsetHeight <= window.innerHeight - 16) top = below;
+      else if (above >= 16) top = above;
+    }
+    activePreview.style.left = `${left}px`;
+    activePreview.style.top = `${top}px`;
+  };
+  const showPreview = (row, entry) => {
+    hidePreview();
+    const preview = buildPreview(entry);
+    preview.classList.add('group-entry-preview');
+    preview.style.setProperty('--group-color', groupColor(group.id));
+    const width = Math.min(320, window.innerWidth - 32);
+    const gap = 16;
+    preview.style.width = `${width}px`;
+    preview.style.visibility = 'hidden';
+    if (window.innerWidth > 1024) {
+      row.style.width = `calc(100% - ${width + gap}px)`;
+    }
+    activePreviewRow = row;
+    document.body.append(preview);
+    activePreview = preview;
+    positionPreview();
+    preview.style.visibility = '';
+    previewRouteDismiss = hidePreview;
+    previewScrollPosition = positionPreview;
+    previewResizeDismiss = hidePreview;
+    window.addEventListener('hashchange', previewRouteDismiss, { once: true });
+    window.addEventListener('scroll', previewScrollPosition, { passive: true });
+    window.addEventListener('resize', previewResizeDismiss, { once: true });
+  };
+  const search = searchBox((value) => {
+    searchQuery = value;
+    draw();
+  });
+  const draw = () => {
+    hidePreview();
+    const filteredEntries = entries.filter((entry) => matchesEntryQuery(entry, searchQuery));
+    search.setCount(filteredEntries.length, Boolean(normalizeSearchText(searchQuery)));
+    const listing = entryList(filteredEntries, {
+      view,
+      showGroup: false,
+      query: searchQuery,
+      empty: normalizeSearchText(searchQuery)
+        ? { title: '검색 결과가 없어요.', body: '다른 단어로 찾아보세요.' }
+        : { title: '이 그룹의 첫 일기를 남겨 보세요.', action: actionLink('글쓰기', '#/write') },
+    });
+    listWrap.replaceChildren(listing);
+    if (view !== 'list') return;
+
+    // ── 과제 07 연결 (함수: buildPreview, attachPreview) ──
+    [...listing.querySelectorAll('.entry-row')].forEach((row, index) => {
+      const entry = filteredEntries[index];
+      if (entry.open_at && new Date(entry.open_at).getTime() > Date.now()) return;
+      attachPreview(row, () => showPreview(row, entry), hidePreview);
+    });
+  };
+  draw();
+
+  const hero = el('header', { class: 'group-hero', 'data-reveal': '' },
+    el('div', { class: 'group-hero__name' },
+      el('span', { class: 'group-color-dot', 'aria-hidden': 'true' }),
+      el('div', {},
+        el('p', { class: 'group-eyebrow' }, '함께 쓰는 일기장'),
+        el('h1', { class: 'group-title' }, group.name))),
+    el('div', { class: 'group-hero__details' },
+      el('p', { class: 'group-summary__counts' }, `${group.members.length}명 함께 · ${group.entry_count ?? entries.length}편`),
+      el('p', { class: 'group-member-names' }, group.members.map((member) => member.display_name).filter(Boolean).join(' · ')),
+      // ── 과제 02 연결 (함수: buildInviteBadge, copyInviteCode) ──
+      buildInviteBadge(group.invite_code, copyInviteCode),
+      el('div', { class: 'group-hero__actions' },
+        exhibition(entries, { title: group.name, groupId: group.id }),
+        el('button', {
+          class: 'button-secondary',
+          type: 'button',
+          onclick: () => printGroupBook(group, entries).catch((error) => showError(container, error)),
+        }, '일기장 인쇄'))));
+  hero.style.setProperty('--group-color', groupColor(group.id));
 
   container.append(
-    el('h1', {}, group.name),
-    buildInviteBadge(group.invite_code, copyInviteCode),
-    el('p', { class: 'members' }, '멤버: ', group.members.map((m) => m.display_name).join(', ')),
-    el('h2', {}, '공유된 글'),
-    el('div', { class: 'feed' }, feed)); // container.append 는 배열을 못 받으므로 el 로 감싼다
+    hero,
+    galleryWall(entries, { title: group.name, groupId: group.id }),
+    el('details', { class: 'group-list-disclosure' },
+      el('summary', {}, '목록으로 보기'),
+      el('div', { class: 'group-bar' },
+        el('p', { class: 'group-label' }, '공유한 일기'),
+        el('div', { class: 'group-bar__tools' },
+          search.element,
+          viewToggle(view, (next) => { view = next; draw(); }))),
+      listWrap));
 }

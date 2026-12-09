@@ -1,7 +1,128 @@
-/* 이 파일이 하는 일: 글쓰기 화면 전용 스타일 — 폼 최대 720px, 그룹 체크박스는 여러 열 */
-.write-page form { max-width: 720px; }
-.write-page form > button { width: 100%; margin-top: 32px; }
-.write-page form { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: 24px; }
-.write-page form > :not(.share-item) { grid-column: 1 / -1; }
-.write-page .share-item { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 400; font-size: 17px; }
-.write-page .share-item input { width: 22px; height: 22px; margin: 0; accent-color: var(--text); }
+/* 이 파일이 하는 일: 글쓰기 화면 전용 스타일 — 원고지처럼 비워 둔 집중 화면 (큰 제목, 테두리 없는 본문, 그룹 칩, 아래 붙는 저장 바). 색·간격은 base.css 토큰만 쓴다. */
+.write-page { position: relative; max-width: 1120px; margin: 0 auto; padding-bottom: 0; }
+/* 왼쪽 원고 종이 + 오른쪽 작은 옵션 패널 */
+.write-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s-8); align-items: start; }
+.write-main { display: grid; gap: var(--s-4); min-width: 0; }
+/* 종이 한 장: 배경 --paper, 옅은 그림자 */
+.write-sheet { transform-origin: 50% 50%; padding: var(--s-12) var(--s-12) var(--s-8); border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-paper); }
+/* 내용이 짧아도 저장 바가 화면 아래에 닿도록 폼을 화면 높이만큼 세운다 */
+.write-form { display: flex; flex-direction: column; }
+.write-eyebrow { margin: 0 0 var(--s-8); font: var(--t-ui)/var(--lh-ui) var(--font-ui); color: var(--dim); }
+.write-eyebrow time { margin-left: var(--s-2); font-family: var(--font-mono); font-size: var(--t-meta); letter-spacing: var(--track-copy); }
+
+/* base 의 input[type=text] 규칙보다 앞서도록 .write-page 를 붙인다 */
+.write-page .write-title, .write-page .write-body { display: block; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); }
+.write-page .write-title { resize: none; overflow: hidden; padding-bottom: var(--s-6); border-bottom: var(--rule-width) solid var(--line); font: calc(var(--t-h2) * 1.4)/var(--lh-h1) var(--font-body); letter-spacing: var(--track-h1); }
+.write-page .write-title:focus-visible { border-bottom: var(--rule-strong-width) solid var(--ink); }
+.write-page .write-body { min-height: 28vh; margin-top: var(--s-8); resize: none; overflow: hidden; font: var(--t-body)/var(--lh-body) var(--font-body);
+  /* 줄 노트: 본문 줄 높이마다 아주 옅은 선 */
+  background-image: linear-gradient(to bottom, transparent calc(100% - var(--rule-width)), var(--line) 0); background-size: 100% calc(var(--t-body) * var(--lh-body)); background-attachment: local; }
+.write-page .write-title::placeholder, .write-page .write-body::placeholder { color: var(--dim); opacity: .7; }
+.write-page .write-body:focus-visible { border: 0; }
+
+/* 공유 그룹 칩 */
+.write-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chip { position: relative; display: inline-flex; margin: 0; cursor: pointer; }
+.chip-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip span { display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--s-4); border: var(--rule-width) solid var(--line-strong); border-radius: var(--r-pill); background: transparent; color: var(--ink); font-family: var(--font-ui); font-size: var(--t-ui); transition: background var(--dur-1) var(--ease-soft), color var(--dur-1) var(--ease-soft); }
+.chip span::before { width: var(--s-2); height: var(--s-2); margin-right: var(--s-2); border-radius: 50%; background: var(--dot, var(--dim)); content: ""; }
+.chip:hover span { background: var(--panel); }
+.chip-input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip-input:checked + span::before { background: var(--accent-ink); }
+.chip-input:focus-visible + span { outline: var(--rule-strong-width) solid var(--ink); outline-offset: var(--s-1); }
+.write-none { margin: 0 0 var(--s-3); color: var(--dim); font-family: var(--font-ui); font-size: var(--t-ui); }
+.write-link { color: var(--ink); font-family: var(--font-ui); font-size: var(--t-ui); text-underline-offset: var(--s-1); }
+
+/* 아래 저장 바: 왼쪽 공유 상태, 가운데 오류, 오른쪽 저장. 스크롤해도 화면 아래에 붙는다 */
+.write-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: var(--s-4); margin-top: var(--s-12); padding: var(--s-4) 0 max(var(--s-4), env(safe-area-inset-bottom)); background: var(--veil); -webkit-backdrop-filter: blur(var(--nav-blur)); backdrop-filter: blur(var(--nav-blur)); border-top: var(--rule-width) solid var(--line); }
+.write-note { margin: 0; font: var(--t-ui)/var(--lh-ui) var(--font-ui); color: var(--dim); }
+.write-status { flex: 1; min-width: 0; }
+.write-status .error { margin: 0; }
+.write-bar button { flex: 0 0 auto; min-width: 128px; min-height: 48px; padding-inline: var(--s-8); font-weight: 600; }
+
+/* 편지 부치기: 원고가 가운데 선을 따라 반으로 접히고(0~380ms) → 작아지며 위로 회전해 날아간다(380~880ms) */
+/* 한 키프레임 안에서 구간마다 이징을 바꾼다 (겹치는 두 애니메이션은 서로를 덮어쓰므로) */
+.write-form.is-posting .write-sheet { animation: post 880ms linear both; will-change: transform, opacity; }
+.write-form.is-posting .write-bar { opacity: 0; transition: opacity var(--dur-1) var(--ease-soft); pointer-events: none; }
+.write-sent { position: absolute; top: 0; left: 50%; z-index: 6; margin: 0; padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 600 var(--t-ui)/var(--lh-ui) var(--font-ui); transform: translateX(-50%); animation: sent 300ms var(--ease-out) 420ms both; }
+@keyframes post {
+  0% { transform: perspective(1200px) rotateX(0) scaleY(1) translateY(0) rotate(0) scale(1); opacity: 1; animation-timing-function: var(--lift); }
+  43% { transform: perspective(1200px) rotateX(-18deg) scaleY(.5) translateY(0) rotate(0) scale(1); opacity: 1; animation-timing-function: var(--fall); }
+  100% { transform: perspective(1200px) rotateX(-18deg) scaleY(.5) translateY(-60vh) rotate(-8deg) scale(.4); opacity: 0; }
+}
+@keyframes sent { from { opacity: 0; transform: translate(-50%, var(--s-2)); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+@media (max-width: 768px) {
+  .write-layout { grid-template-columns: minmax(0, 1fr); }
+  .write-sheet { padding: var(--s-8) var(--s-6) var(--s-6); }
+}
+@media (max-width: 480px) {
+  .write-bar button { min-width: 112px; }
+  .write-note { flex: 1; min-width: 0; }
+  .write-status:empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip span { transition: none; }
+}
+
+/* 보냈어요: 부치는 동안 뒤에서 은은하게 떠오르는 봉투·꽃 사진 */
+.write-sheet { position: relative; z-index: 1; }
+.write-sent-photo { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; border-radius: var(--r-md); object-fit: cover; opacity: 0; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, black, transparent 85%); mask-image: linear-gradient(to bottom, black, transparent 85%); animation: sent-photo 520ms var(--ease-out) 300ms both; }
+@keyframes sent-photo { from { opacity: 0; } to { opacity: .4; } }
+@media (prefers-color-scheme: dark) { .write-sent-photo { filter: brightness(.7); } }
+
+/* 임시 저장 쪽지·오늘의 질문 쪽지 */
+.write-slip, .write-question { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-4); border-left: var(--rule-strong-width) solid var(--accent); border-radius: var(--r-sm); background: var(--accent-soft); }
+.write-slip__text { margin: 0; font: 500 var(--t-ui)/var(--lh-ui) var(--font-ui); }
+.write-slip__actions { display: flex; gap: var(--s-2); }
+.write-slip__actions button { min-height: var(--touch-min); padding-inline: var(--s-4); }
+.write-question { display: grid; gap: var(--s-1); justify-content: start; }
+.write-question__label { margin: 0; color: var(--accent); font: 600 var(--t-meta)/var(--lh-meta) var(--font-ui); }
+.write-question__text { margin: 0; font: var(--t-body)/var(--lh-ui-loose) var(--font-body); }
+.write-autosave { min-height: var(--s-4); margin: var(--s-6) 0 0; color: var(--dim); font: var(--t-meta)/var(--lh-meta) var(--font-ui); text-align: right; }
+
+/* 옵션 패널: 작은 종이 카드 세 장 */
+.write-options { position: sticky; top: calc(var(--nav-height-compact) + var(--s-4)); display: grid; gap: var(--s-4); }
+.write-card { min-width: 0; margin: 0; padding: var(--s-4) var(--s-4) var(--s-6); border: 0; border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-paper); }
+.write-card__title { padding: 0; margin: 0 0 var(--s-3); color: var(--dim); font: 500 var(--t-meta)/var(--lh-meta) var(--font-ui); }
+.write-card__hint { margin: var(--s-2) 0 0; color: var(--dim); font: var(--t-meta)/var(--lh-ui-loose) var(--font-ui); }
+.write-card legend.write-card__title { float: left; width: 100%; }
+.write-card .write-chips { clear: both; gap: var(--s-2); }
+.write-card .chip span { min-height: calc(var(--touch-min) - var(--s-2)); padding-inline: var(--s-3); font-size: var(--t-meta); }
+
+/* 사진 한 장 */
+.write-drop { position: relative; display: grid; justify-items: center; gap: var(--s-1); padding: var(--s-6) var(--s-4); border: var(--rule-strong-width) dashed var(--line-strong); border-radius: var(--r-md); color: var(--dim); text-align: center; cursor: pointer; transition: border-color var(--dur-1) var(--ease-soft), background var(--dur-1) var(--ease-soft); }
+.write-drop[hidden], .write-photo[hidden] { display: none; }
+.write-drop:hover, .write-drop.is-over, .write-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+.write-drop__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.write-drop__plus { font: 300 var(--t-h1)/1 var(--font-display); }
+.write-drop__text { color: var(--ink); font: 600 var(--t-ui)/var(--lh-ui) var(--font-ui); }
+.write-drop__hint { font: var(--t-meta)/var(--lh-meta) var(--font-ui); }
+.write-photo { display: grid; gap: var(--s-3); justify-items: start; }
+.write-photo img { width: 100%; max-height: 220px; padding: var(--s-2); border-radius: var(--r-sm); background: var(--bg); object-fit: cover; box-shadow: var(--shadow-paper); }
+.write-photo__remove { min-height: calc(var(--touch-min) - var(--s-2)); }
+
+/* 타임캡슐 스위치 */
+.switch { position: relative; display: flex; align-items: center; gap: var(--s-3); cursor: pointer; }
+.switch-input { position: absolute; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.switch-input:disabled { cursor: not-allowed; }
+.switch__track { position: relative; flex: 0 0 auto; width: var(--s-12); height: var(--s-6); border-radius: var(--r-pill); background: var(--line-strong); transition: background var(--dur-1) var(--ease-soft); }
+.switch__track::after { position: absolute; top: var(--s-1); left: var(--s-1); width: calc(var(--s-6) - var(--s-2)); height: calc(var(--s-6) - var(--s-2)); border-radius: 50%; background: var(--paper); transition: transform var(--dur-1) var(--ease-soft); content: ""; }
+.switch-input:checked + .switch__track { background: var(--accent); }
+.switch-input:checked + .switch__track::after { transform: translateX(var(--s-6)); }
+.switch-input:disabled + .switch__track { opacity: .5; }
+.switch-input:focus-visible + .switch__track { outline: var(--rule-strong-width) solid var(--ink); outline-offset: var(--s-1); }
+.switch__label { color: var(--ink); font: 500 var(--t-ui)/var(--lh-ui) var(--font-ui); }
+.write-card .write-card__hint[hidden], .write-capsule__date[hidden] { display: none; }
+.write-capsule__date { margin-top: var(--s-3); }
+.write-page .write-date { width: 100%; min-height: var(--input-min-height); padding: var(--s-2) var(--s-3); border: var(--rule-width) solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font: var(--t-ui)/var(--lh-ui) var(--font-mono); }
+
+/* 봉인: 접힌 봉투에 밀랍 도장이 찍힌다 */
+.write-seal { position: absolute; z-index: 7; top: 38%; left: 50%; display: grid; width: calc(var(--s-16) + var(--s-4)); height: calc(var(--s-16) + var(--s-4)); place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--seal) 70%, var(--paper)), var(--seal) 55%, color-mix(in srgb, var(--seal) 70%, var(--ink))); box-shadow: 0 var(--s-1) var(--s-3) color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 0 var(--s-2) color-mix(in srgb, var(--seal) 80%, var(--ink)); color: color-mix(in srgb, var(--paper) 85%, transparent); font: var(--t-h1)/1 var(--font-display); transform: translate(-50%, -50%); animation: seal 880ms linear both; }
+.write-form.is-posting .write-options { opacity: 0; transition: opacity var(--dur-1) var(--ease-soft); pointer-events: none; }
+/* 한 키프레임 안에서: 가만히(0~220ms) → 쾅 찍힘(~360ms, --lift) → 봉투와 함께 날아감(380~880ms, --fall) */
+@keyframes seal {
+  0%, 25% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); animation-timing-function: var(--lift); }
+  41%, 43% { opacity: 1; transform: translate(-50%, -50%) scale(1); animation-timing-function: var(--fall); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - 60vh)) rotate(-8deg) scale(.4); }
+}
