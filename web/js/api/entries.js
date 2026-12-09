@@ -6,7 +6,7 @@ import { NotReadyError, isMissing } from './notReady.js';
 
 // 글마다 어느 그룹에 공유됐는지 함께 읽는다 (RLS 가 볼 수 있는 것만 돌려준다).
 // 003 마이그레이션(사진·공개일·질문 번호)을 실행하기 전에는 그 컬럼이 없으므로 BASE 로 한 번 물러선다.
-const BASE = 'id, title, body, emoji, created_at, author_id, author:profiles(display_name)';
+const BASE = 'id, title, body, emoji, created_at, author_id, author:profiles!author_id(display_name)';
 const V3 = ', photo_path, open_at, question_id';
 let v3Ready = null; // null = 아직 모름, true/false = 확인됨
 
